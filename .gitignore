@@ -1,0 +1,27 @@
+# 依赖与构建产物
+web/node_modules/
+web/dist/
+web/.vite/
+*.log
+npm-debug.log*
+
+# 系统与编辑器杂项
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# 原始参考照片与中间贴图（避免公开仓库泄露原图与冗余）
+ref_images/
+processed_tex/
+sheets/
+
+# 大体积 Blender 工程文件与重复总装/独立副本（网页已内置全部 18 款 .glb 于 web/public/models/）
+output/blend/
+output/glb/
+output/*.blend
+output/*.blend1
+output/*.glb
+__pycache__/
+*.pyc
