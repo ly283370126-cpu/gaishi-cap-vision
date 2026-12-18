@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { EarthGlobe } from "./earthGlobe.js";
+import { CenterVoid } from "./centerVoid.js";
 
 function createGlowTexture() {
   const size = 256;
@@ -60,7 +60,7 @@ export class CapOrbitScene {
     this.alertState = "pass"; // 'pass' | 'review' | 'fail'
     this.focusedIndex = -1;
     this.hoveredIndex = -1;
-    this.earthHovered = false;
+    this.voidHovered = false;
 
     // 环绕矩阵状态：支持鼠标上下左右任意改变倾角(pitch)与方位(yaw)，带惯性动量
     this.orbitAngle = 0;
@@ -88,15 +88,16 @@ export class CapOrbitScene {
     this.raycaster = new THREE.Raycaster();
     this.pointerNdc = new THREE.Vector2(-9, -9);
 
-    this.colStdPass = new THREE.Color(0x34d399);
-    this.colStdReview = new THREE.Color(0xf59e0b);
-    this.colStdFail = new THREE.Color(0xef4444);
+    this.colStdPass = new THREE.Color(0x30d158);
+    this.colStdReview = new THREE.Color(0xff9f0a);
+    this.colStdFail = new THREE.Color(0xff453a);
 
     this.yAxis = new THREE.Vector3(0, 1, 0);
     this.tmpTiltQuat = new THREE.Quaternion();
     this.tmpSpinQuat = new THREE.Quaternion();
     this.tmpWorldPos = new THREE.Vector3();
     this.tmpProjVec = new THREE.Vector3();
+    this.tmpEdgePos = new THREE.Vector3();
 
     this.initRenderer();
     this.initScene();
@@ -147,7 +148,7 @@ export class CapOrbitScene {
   initScene() {
     // 核心环绕矩阵容器：鼠标上下左右拖拽直接旋转/俯仰整个矩阵空间
     this.matrixGroup = new THREE.Group();
-    this.matrixGroup.position.set(0, 0.28, 0);
+    this.matrixGroup.position.set(0, -0.18, 0);
     this.matrixGroup.rotation.order = "XYZ";
     this.matrixGroup.rotation.set(this.matrixPitch, this.matrixYaw, 0);
     this.scene.add(this.matrixGroup);
@@ -158,28 +159,28 @@ export class CapOrbitScene {
       dual: new THREE.Group(),
       sphere: new THREE.Group(),
     };
-    this.guides.ring.add(makeCircleLine(3.85, 160, 0.15, 0xffffff));
+    this.guides.ring.add(makeCircleLine(3.85, 160, 0.22, 0xe5e7eb));
 
-    this.guides.dual.add(makeCircleLine(3.95, 160, 0.14, 0xffffff, 0.18, 0.24));
-    this.guides.dual.add(makeCircleLine(2.65, 128, 0.13, 0xffffff, -0.45, -0.22));
+    this.guides.dual.add(makeCircleLine(3.95, 160, 0.18, 0xe5e7eb, 0.18, 0.24));
+    this.guides.dual.add(makeCircleLine(2.65, 128, 0.16, 0xe5e7eb, -0.45, -0.22));
     this.guides.dual.visible = false;
 
-    this.guides.sphere.add(makeCircleLine(3.05, 128, 0.10, 0xffffff, 0, 0));
-    this.guides.sphere.add(makeCircleLine(3.05, 128, 0.08, 0xffffff, Math.PI * 0.5, 0));
-    this.guides.sphere.add(makeCircleLine(3.05, 128, 0.08, 0xffffff, Math.PI * 0.5, Math.PI * 0.5));
+    this.guides.sphere.add(makeCircleLine(3.05, 128, 0.12, 0xe5e7eb, 0, 0));
+    this.guides.sphere.add(makeCircleLine(3.05, 128, 0.09, 0xe5e7eb, Math.PI * 0.5, 0));
+    this.guides.sphere.add(makeCircleLine(3.05, 128, 0.09, 0xe5e7eb, Math.PI * 0.5, Math.PI * 0.5));
     this.guides.sphere.visible = false;
 
     this.matrixGroup.add(this.guides.ring, this.guides.dual, this.guides.sphere);
 
-    // 宇宙深空 3D 多层星空（远处冷暖针尖星 + 微弱闪烁星 + 斜向银河尘带）
+    // 极克制苹果深空微粒背景（低对比微尘质感，不喧宾夺主）
     this.starGroup = new THREE.Group();
     this.scene.add(this.starGroup);
     this.initSpaceBackdrop();
 
-    // 中心迷你写实 3D 地球（点击进入对比库，正常蓝星/异常告警红）
-    this.earthGlobe = new EarthGlobe();
-    this.earthGlobe.group.position.set(0, 0.28, 0);
-    this.scene.add(this.earthGlobe.group);
+    // 中心可点击光学空洞（移除原地球，只留极简纯黑空洞入口，点击进入对比库）
+    this.centerVoid = new CenterVoid();
+    this.centerVoid.group.position.set(0, -0.18, 0);
+    this.scene.add(this.centerVoid.group);
 
     this.glowTex = createGlowTexture();
   }
@@ -222,45 +223,10 @@ export class CapOrbitScene {
       return pts;
     };
 
-    // 远处 2400 颗锐利细星
-    this.farStars = makeStars(2400, 26, 56, 0.20, 0.92, [0xffffff, 0xcfe2ff, 0xfff3dc, 0xbcd4ff]);
-    // 中景 240 颗较亮星辰
-    this.midStars = makeStars(240, 18, 38, 0.34, 0.96, [0xffffff, 0x93c5fd, 0xfef3c7]);
-    // 斜向银河尘埃带（真实宇宙纵深）
-    this.milkyBand = makeStars(860, 22, 46, 0.26, 0.42, [0xaec8ff, 0xd8e6ff, 0xe8edf5], 0.48, 0.19);
-
-    this.starGroup.add(this.farStars, this.midStars, this.milkyBand);
-
-    // 极其柔和的深空星云暗雾精灵（低不透明度深蓝冷光，营造真实宇宙感）
-    const nebTex = createGlowTexture();
-    const neb1 = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: nebTex,
-        color: new THREE.Color(0x1e3a6e),
-        transparent: true,
-        opacity: 0.22,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      })
-    );
-    neb1.position.set(-8.5, 4.2, -24);
-    neb1.scale.set(28, 16, 1);
-
-    const neb2 = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: nebTex,
-        color: new THREE.Color(0x142c4c),
-        transparent: true,
-        opacity: 0.18,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      })
-    );
-    neb2.position.set(10.5, -3.6, -28);
-    neb2.scale.set(30, 18, 1);
-
-    this.nebTex = nebTex;
-    this.scene.add(neb1, neb2);
+    // 极克制远景钛银微粒（纯净黑场，去除廉价彩雾，衬托 18 款写实瓶盖与中心空洞）
+    this.farStars = makeStars(1200, 28, 58, 0.14, 0.34, [0xffffff, 0xe5e7eb, 0xd4d4d8]);
+    this.midStars = makeStars(110, 20, 40, 0.22, 0.38, [0xffffff, 0xe2e8f0]);
+    this.starGroup.add(this.farStars, this.midStars);
   }
 
   initLights() {
@@ -463,7 +429,7 @@ export class CapOrbitScene {
   setAlertState(state) {
     if (state === "fail" || state === "review" || state === "pass") {
       this.alertState = state;
-      this.earthGlobe?.setState(state);
+      this.centerVoid?.setState(state);
     }
   }
 
@@ -664,15 +630,15 @@ export class CapOrbitScene {
     this.pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
 
     this.raycaster.setFromCamera(this.pointerNdc, this.camera);
-    const targets = this.earthGlobe?.group.visible
-      ? [...this.pickMeshes, this.earthGlobe.hitMesh]
+    const targets = this.centerVoid?.group.visible
+      ? [...this.pickMeshes, this.centerVoid.hitMesh]
       : this.pickMeshes;
     const hits = this.raycaster.intersectObjects(targets, false);
     let hitIdx = -1;
-    let hitEarth = false;
+    let hitVoid = false;
     for (const h of hits) {
-      if (h.object.userData.isEarth) {
-        hitEarth = true;
+      if (h.object.userData.isCenterVoid) {
+        hitVoid = true;
         break;
       }
       const ci = h.object.userData.capIndex;
@@ -682,11 +648,11 @@ export class CapOrbitScene {
         break;
       }
     }
-    if (hitIdx !== this.hoveredIndex || hitEarth !== this.earthHovered) {
+    if (hitIdx !== this.hoveredIndex || hitVoid !== this.voidHovered) {
       this.hoveredIndex = hitIdx;
-      this.earthHovered = hitEarth;
-      this.earthGlobe?.setHovered(hitEarth);
-      this.renderer.domElement.style.cursor = hitIdx >= 0 || hitEarth ? "pointer" : "grab";
+      this.voidHovered = hitVoid;
+      this.centerVoid?.setHovered(hitVoid);
+      this.renderer.domElement.style.cursor = hitIdx >= 0 || hitVoid ? "pointer" : "grab";
     }
   }
 
@@ -749,7 +715,7 @@ export class CapOrbitScene {
         this.velPitch = 0;
         this.velYaw = 0;
         this.updateHover(e.clientX, e.clientY);
-        if (this.earthHovered) {
+        if (this.voidHovered) {
           this.cb.onOpenCompare?.();
         } else if (this.hoveredIndex >= 0 && this.items[this.hoveredIndex]?.data) {
           this.cb.onSelect?.(this.hoveredIndex);
@@ -765,8 +731,8 @@ export class CapOrbitScene {
     this._onPointerLeave = () => {
       if (!this.isDragging) {
         this.hoveredIndex = -1;
-        this.earthHovered = false;
-        this.earthGlobe?.setHovered(false);
+        this.voidHovered = false;
+        this.centerVoid?.setHovered(false);
         this.cb.onHover?.(null, 0, 0);
       }
     };
@@ -828,9 +794,9 @@ export class CapOrbitScene {
         this.selfSpinTime += dt;
       }
 
-      // 矩阵容器平滑跟手响应上下左右倾角，并微抬高度避免前排贴近底部文字
+      // 矩阵容器平滑跟手响应上下左右倾角，居中偏下留出顶部「智能识别系统」大标题的苹果级留白
       const mEase = 1 - Math.exp(-dt * 12.0);
-      this.matrixGroup.position.y += (0.28 - this.matrixGroup.position.y) * mEase;
+      this.matrixGroup.position.y += (-0.18 - this.matrixGroup.position.y) * mEase;
       this.matrixGroup.rotation.x += (this.matrixPitch - this.matrixGroup.rotation.x) * mEase;
       this.matrixGroup.rotation.y += (this.matrixYaw - this.matrixGroup.rotation.y) * mEase;
       this.matrixGroup.rotation.z += (0 - this.matrixGroup.rotation.z) * mEase;
@@ -921,27 +887,35 @@ export class CapOrbitScene {
       this.starGroup.rotation.x = this.matrixPitch * 0.10;
     }
     if (this.midStars) {
-      this.midStars.material.opacity = 0.78 + 0.18 * Math.sin(elapsed * 1.3);
+      this.midStars.material.opacity = 0.30 + 0.12 * Math.sin(elapsed * 1.1);
     }
 
-    // 更新中心迷你 3D 地球
-    this.earthGlobe?.group.position.set(0, this.matrixGroup.position.y, 0);
-    this.earthGlobe?.update(dt, elapsed, this.mode === "orbit", this.camera.position);
+    // 更新中心可点击光学空洞
+    this.centerVoid?.group.position.set(0, this.matrixGroup.position.y, 0);
+    this.centerVoid?.update(dt, elapsed, this.mode === "orbit", this.camera.position);
 
     if (this.mode === "orbit") {
-      if (this.earthHovered && this.earthGlobe) {
-        const pt = this.getWorldScreenPos(this.earthGlobe.group);
-        this.cb.onHoverEarth?.(true, pt.x, pt.y, this.alertState);
-        this.cb.onHover?.(null, 0, 0);
-      } else if (this.hoveredIndex >= 0 && this.items[this.hoveredIndex]?.data) {
+      if (this.centerVoid?.group.visible) {
+        const rect = this.renderer.domElement.getBoundingClientRect();
+        const pt = this.getWorldScreenPos(this.centerVoid.group);
+        this.centerVoid.group.getWorldPosition(this.tmpEdgePos);
+        this.tmpEdgePos.y -= this.centerVoid.radius * this.centerVoid.curScale;
+        this.tmpProjVec.copy(this.tmpEdgePos).project(this.camera);
+        const bottomY = rect.top + (-this.tmpProjVec.y * 0.5 + 0.5) * rect.height;
+        this.cb.onVoidFrame?.(true, pt.x, pt.y, bottomY, this.voidHovered, this.alertState);
+      } else {
+        this.cb.onVoidFrame?.(false, 0, 0, 0, false, this.alertState);
+      }
+
+      if (!this.voidHovered && this.hoveredIndex >= 0 && this.items[this.hoveredIndex]?.data) {
         const hit = this.items[this.hoveredIndex];
         const pt = this.getWorldScreenPos(hit.wrapper);
-        this.cb.onHoverEarth?.(false, 0, 0, this.alertState);
         this.cb.onHover?.(hit.data, pt.x, pt.y);
       } else {
-        this.cb.onHoverEarth?.(false, 0, 0, this.alertState);
         this.cb.onHover?.(null, 0, 0);
       }
+    } else {
+      this.cb.onVoidFrame?.(false, 0, 0, 0, false, this.alertState);
     }
 
     this.renderer.render(this.scene, this.camera);
@@ -955,9 +929,8 @@ export class CapOrbitScene {
     window.removeEventListener("pointercancel", this._onPointerCancel);
     this.controls.dispose();
     this.renderer.dispose();
-    this.earthGlobe?.dispose();
+    this.centerVoid?.dispose();
     this.glowTex?.dispose();
-    this.nebTex?.dispose();
     if (this.envTex) this.envTex.dispose();
   }
 }

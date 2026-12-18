@@ -19,9 +19,11 @@ const el = {
   hoverReticle: $("#hover-reticle"),
   hrSeq: $("#hr-seq"),
   hrName: $("#hr-name"),
-  earthTag: $("#earth-tag"),
-  earthTagDot: $("#earth-tag-dot"),
-  earthTagText: $("#earth-tag-text"),
+  voidPill: $("#void-pill"),
+  voidPillDot: $("#void-pill-dot"),
+  voidPillText: $("#void-pill-text"),
+  heroHeader: $("#hero-header"),
+  heroSubtitle: $("#hero-subtitle"),
   loader: $("#loader"),
   ldBar: $("#ld-bar"),
   ldText: $("#ld-text"),
@@ -180,8 +182,15 @@ function renderSummary(stats) {
   el.hudSummary.classList.toggle("is-fail", verdict === "fail");
   el.hudSummary.textContent =
     verdict === "fail"
-      ? `${srcLabel} · 异常告警 · 点击中心地球处理`
+      ? `${srcLabel} · 异常告警 · 点击中心空洞处理`
       : `${srcLabel} · 已审 ${stats.audited} · ${rate}`;
+  if (el.heroSubtitle) {
+    el.heroSubtitle.textContent =
+      verdict === "fail"
+        ? `检测到异常样本 · 已审 ${stats.audited} 件 · 请点击中心空洞核查`
+        : `多维度视觉比对 · 18 款瓶盖实时监测`;
+    el.heroSubtitle.classList.toggle("is-fail", verdict === "fail");
+  }
 
   scene?.setAlertState(verdict);
 
@@ -437,6 +446,7 @@ function buildGallery() {
       scene?.focusCap(idx);
       el.focusBar.hidden = false;
       el.hudBottom.classList.add("is-hidden");
+      el.heroHeader?.classList.add("is-hidden");
     });
     el.galleryGrid.appendChild(card);
   });
@@ -506,6 +516,7 @@ function exitFocus() {
   scene?.returnToOrbit();
   el.focusBar.hidden = true;
   el.hudBottom.classList.toggle("is-hidden", !el.drawerAudit.hidden);
+  el.heroHeader?.classList.remove("is-hidden");
 }
 
 function bindEvents() {
@@ -528,6 +539,11 @@ function bindEvents() {
       scene?.setLayout(btn.dataset.layout);
     });
   });
+
+  // 中心光学空洞下方胶囊直达对比库（与空洞本体联动）
+  el.voidPill?.addEventListener("click", () => openCompareModal());
+  el.voidPill?.addEventListener("mouseenter", () => scene?.centerVoid?.setHovered(true));
+  el.voidPill?.addEventListener("mouseleave", () => scene?.centerVoid?.setHovered(false));
 
   // 顶部极简导航
   el.btnStatus.addEventListener("click", () => {
@@ -554,7 +570,7 @@ function bindEvents() {
     if (res.length) {
       compareSelectedId = res[0].id;
       renderCompareLibrary();
-      showToast("已模拟合格对比 → 外场地球与标准盖恢复绿色正常");
+      showToast("已模拟合格对比 → 中心空洞与标准盖恢复正常状态");
     }
   });
   el.btnCmpSimFail.addEventListener("click", async () => {
@@ -562,7 +578,7 @@ function bindEvents() {
     if (res.length) {
       compareSelectedId = res[0].id;
       renderCompareLibrary();
-      showToast("已模拟失败对比 → 外场中心地球与今日标准盖已变红告警");
+      showToast("已模拟失败对比 → 中心空洞与今日标准盖已变红告警");
     }
   });
   el.btnCmpPull.addEventListener("click", async () => {
@@ -625,6 +641,7 @@ function bindEvents() {
       scene?.focusCap(idx);
       el.focusBar.hidden = false;
       el.hudBottom.classList.add("is-hidden");
+      el.heroHeader?.classList.add("is-hidden");
     }
   });
 
@@ -644,6 +661,7 @@ function bindEvents() {
       scene?.focusCap(idx);
       el.focusBar.hidden = false;
       el.hudBottom.classList.add("is-hidden");
+      el.heroHeader?.classList.add("is-hidden");
     }
   });
 
@@ -746,18 +764,26 @@ async function init() {
       onInteract() {
         el.hudHint.classList.add("dim");
       },
-      onHoverEarth(on, sx, sy, state) {
-        if (!on) {
-          el.earthTag.hidden = true;
+      onVoidFrame(visible, sx, sy, bottomY, hovered, state) {
+        if (!el.voidPill) return;
+        if (!visible) {
+          el.voidPill.hidden = true;
           return;
         }
         const isFail = state === "fail";
-        el.earthTag.classList.toggle("is-fail", isFail);
-        el.earthTagDot.className = `dot-live ${isFail ? "fail" : state === "review" ? "review" : ""}`;
-        el.earthTagText.textContent = isFail ? "发现异常 · 点击进入对比库" : "点击进入对比库";
-        el.earthTag.style.left = `${sx}px`;
-        el.earthTag.style.top = `${sy + 58}px`;
-        el.earthTag.hidden = false;
+        const isReview = state === "review";
+        el.voidPill.classList.toggle("is-hovered", Boolean(hovered));
+        el.voidPill.classList.toggle("is-fail", isFail);
+        el.voidPill.classList.toggle("is-review", isReview);
+        el.voidPillDot.className = `dot-live ${isFail ? "fail" : isReview ? "review" : ""}`;
+        el.voidPillText.textContent = isFail
+          ? "发现异常 · 进入对比库"
+          : isReview
+          ? "待复核 · 进入对比库"
+          : "点击进入对比库";
+        el.voidPill.style.left = `${sx}px`;
+        el.voidPill.style.top = `${Math.round(bottomY - 6)}px`;
+        el.voidPill.hidden = false;
       },
       onOpenCompare() {
         openCompareModal();

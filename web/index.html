@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>盖识质检 · 3D 环绕矩阵</title>
+  <title>智能识别系统 · 盖识 3D 视觉质检</title>
   <link rel="stylesheet" href="/src/styles.css" />
 </head>
 <body>
   <div id="app" class="void-app">
-    <!-- 100% 全屏无边界暗场 3D 环绕舞台（借鉴 brucira/3D-radial-gallery × lbrdev/night-glass） -->
+    <!-- 100% 全屏纯净暗场 3D 环绕舞台（保留全部 18 款写实瓶盖建模 + 中心可点击光学空洞） -->
     <main class="stage-full" aria-label="18款瓶盖3D环绕矩阵舞台">
       <div id="stage"></div>
 
@@ -21,14 +21,14 @@
         </div>
       </div>
 
-      <!-- 中心地球悬停极简文字标签 -->
-      <div id="earth-tag" class="earth-tag" hidden>
-        <i id="earth-tag-dot" class="dot-live"></i>
-        <span id="earth-tag-text">点击进入对比库</span>
-      </div>
+      <!-- 中心光学空洞底部极简可点击胶囊（跟随 3D 空洞下沿，点击或点击空洞本体均可进入对比库） -->
+      <button id="void-pill" class="void-pill" type="button" hidden aria-label="点击中心空洞进入对比库">
+        <i id="void-pill-dot" class="dot-live" aria-hidden="true"></i>
+        <span id="void-pill-text">点击进入对比库</span>
+      </button>
 
       <!-- 底部极简加载进度 -->
-      <div id="loader" class="stage-loader">
+      <div id="loader" class="stage-loader" role="status" aria-live="polite">
         <div class="ld-track"><div id="ld-bar" class="ld-bar"></div></div>
         <span id="ld-text" class="num">加载模型 0 / 18</span>
       </div>
@@ -36,46 +36,54 @@
       <!-- 聚焦 360° 检视时才浮现的轻量返回条 -->
       <div id="focus-bar" class="focus-bar" hidden>
         <span>拖拽 360° 检视细部 · 滚轮缩放</span>
-        <i class="hud-sep"></i>
-        <button id="btn-back-orbit" class="focus-back">返回环绕</button>
+        <i class="hud-sep" aria-hidden="true"></i>
+        <button id="btn-back-orbit" class="focus-back" type="button">返回环绕</button>
       </div>
     </main>
 
-    <!-- 极克制浮边文字导航（无边框、无侧栏、无底部重面板） -->
-    <header class="hud-top">
-      <button id="btn-status" class="hud-brand" title="点击打开实时审核流水">
-        <span class="hud-title">盖识质检</span>
-        <i class="dot-live" id="conn-dot"></i>
-        <span id="hud-summary" class="hud-sub num">模拟流 · 已审 0 · —</span>
-      </button>
+    <!-- Apple 官网级 48px 全宽磨砂全局导航栏 -->
+    <header class="apple-nav">
+      <div class="apple-nav-inner">
+        <button id="btn-status" class="hud-brand" type="button" title="点击打开实时审核流水">
+          <span class="hud-title">盖识</span>
+          <i class="dot-live" id="conn-dot" aria-hidden="true"></i>
+          <span id="hud-summary" class="hud-sub num">模拟流 · 已审 0 · —</span>
+        </button>
 
-      <nav class="hud-actions" aria-label="主功能">
-        <button id="btn-manual" class="hud-link">补测</button>
-        <input id="file-input" type="file" accept="image/*" hidden />
-        <button id="btn-compare" class="hud-link">对比库</button>
-        <button id="btn-audit" class="hud-link">审核流</button>
-        <button id="btn-settings" class="hud-link">标准盖</button>
-        <button id="btn-gallery" class="hud-link">图鉴</button>
-      </nav>
+        <nav class="hud-actions" aria-label="主功能导航">
+          <button id="btn-manual" class="hud-link" type="button">补测</button>
+          <input id="file-input" type="file" accept="image/*" hidden />
+          <button id="btn-compare" class="hud-link" type="button">对比库</button>
+          <button id="btn-audit" class="hud-link" type="button">审核流</button>
+          <button id="btn-settings" class="hud-link" type="button">标准盖</button>
+          <button id="btn-gallery" class="hud-link" type="button">图鉴</button>
+        </nav>
+      </div>
     </header>
 
-    <!-- 底部居中极简纯文字分类与环绕形态切换 -->
+    <!-- 上方居中 Apple Pro 级产品主抬头：智能识别系统 -->
+    <section id="hero-header" class="hero-header" aria-label="系统标题">
+      <h1 class="hero-title">智能识别系统</h1>
+      <p id="hero-subtitle" class="hero-subtitle">多维度视觉比对 · 18 款瓶盖实时监测</p>
+    </section>
+
+    <!-- 底部居中 Apple 分段控制 Dock（瓶盖分类 + 环绕形态） -->
     <footer class="hud-bottom">
-      <div class="hud-nav-row">
+      <div class="apple-dock">
         <div class="hud-group" role="group" aria-label="瓶盖分类">
-          <button class="hud-tab active" data-cat="all">全部</button>
-          <button class="hud-tab" data-cat="crown">皇冠</button>
-          <button class="hud-tab" data-cat="water">水盖</button>
-          <button class="hud-tab" data-cat="soda">旋盖</button>
+          <button class="hud-tab active" type="button" data-cat="all">全部</button>
+          <button class="hud-tab" type="button" data-cat="crown">皇冠</button>
+          <button class="hud-tab" type="button" data-cat="water">水盖</button>
+          <button class="hud-tab" type="button" data-cat="soda">旋盖</button>
         </div>
-        <i class="hud-sep"></i>
+        <i class="dock-sep" aria-hidden="true"></i>
         <div class="hud-group" role="group" aria-label="环绕形态">
-          <button class="hud-tab active" data-layout="ring">单环</button>
-          <button class="hud-tab" data-layout="dual">双环</button>
-          <button class="hud-tab" data-layout="sphere">球阵</button>
+          <button class="hud-tab active" type="button" data-layout="ring">单环</button>
+          <button class="hud-tab" type="button" data-layout="dual">双环</button>
+          <button class="hud-tab" type="button" data-layout="sphere">球阵</button>
         </div>
       </div>
-      <div id="hud-hint" class="hud-hint">点击中心地球进入对比库 · 拖拽上下左右改变环绕 · 滚轮缩放</div>
+      <div id="hud-hint" class="hud-hint">点击中心空洞进入对比库 · 拖拽改变环绕视角 · 滚轮缩放</div>
     </footer>
 
     <!-- 按需展开：标准盖与控制浮层（默认收起） -->
@@ -84,7 +92,7 @@
         <span>今日标准盖</span>
         <span id="preset-status" class="pop-muted num">每日 08:00</span>
       </div>
-      <button id="std-card" class="std-row" title="点击聚焦查看标准盖">
+      <button id="std-card" class="std-row" type="button" title="点击聚焦查看标准盖">
         <img id="std-thumb" src="" alt="今日标准盖" />
         <div class="std-meta">
           <strong id="std-name">08 可乐普盖</strong>
@@ -97,19 +105,19 @@
       </div>
       <div class="pop-row">
         <span>360° 持续旋转</span>
-        <button id="btn-spin" class="glass-chip active" aria-pressed="true">开启中</button>
+        <button id="btn-spin" class="glass-chip active" type="button" aria-pressed="true">开启中</button>
       </div>
       <div class="pop-actions">
-        <button id="btn-reset" class="glass-btn">复位视角</button>
-        <button id="btn-api-cfg" class="glass-btn">云端接口</button>
+        <button id="btn-reset" class="glass-btn" type="button">复位视角</button>
+        <button id="btn-api-cfg" class="glass-btn" type="button">云端接口</button>
       </div>
     </div>
 
     <!-- 按需展开：右侧检查器玻璃抽屉（点击瓶盖/审核帧/补测后滑出） -->
-    <aside id="drawer-inspector" class="glass-drawer-right" hidden>
+    <aside id="drawer-inspector" class="glass-drawer-right" hidden aria-label="瓶盖检查器">
       <div class="dr-head">
         <h2 id="inspector-title">模型档案</h2>
-        <button id="btn-close-inspector" class="icon-close" title="关闭">×</button>
+        <button id="btn-close-inspector" class="icon-close" type="button" title="关闭" aria-label="关闭检查器">×</button>
       </div>
 
       <div class="cmp-box">
@@ -117,7 +125,7 @@
           <div class="cmp-frame"><img id="cmp-query" src="" alt="采集画面" /></div>
           <span id="cmp-query-label">3D 预览</span>
         </div>
-        <span class="cmp-vs">VS</span>
+        <span class="cmp-vs" aria-hidden="true">VS</span>
         <div class="cmp-slot">
           <div class="cmp-frame"><img id="cmp-ref" src="" alt="标准参考" /></div>
           <span id="cmp-ref-label">今日标准</span>
@@ -144,9 +152,9 @@
       </dl>
 
       <div class="dr-actions">
-        <button id="btn-set-std" class="glass-btn-primary">设为今日标准盖</button>
+        <button id="btn-set-std" class="glass-btn-primary" type="button">设为今日标准盖</button>
         <div class="btn-row-2">
-          <button id="btn-focus-cap" class="glass-btn">360° 检视</button>
+          <button id="btn-focus-cap" class="glass-btn" type="button">360° 检视</button>
           <a id="btn-dl-glb" class="glass-btn" href="#" download>导出 GLB</a>
         </div>
       </div>
@@ -161,7 +169,7 @@
       <div class="au-bar">
         <div class="au-stats num">
           <span id="au-source">模拟云端流</span>
-          <i class="hud-sep"></i>
+          <i class="hud-sep" aria-hidden="true"></i>
           <span>已审 <strong id="kpi-audited">0</strong></span>
           <span>合格率 <strong id="kpi-rate" class="text-pass">—</strong></span>
           <span>拦截 <strong id="kpi-fail" class="text-fail">0</strong></span>
@@ -170,20 +178,20 @@
           <span id="tl-cursor" class="pop-muted">游标 #0000</span>
         </div>
         <div class="au-btns">
-          <button id="btn-stream-toggle" class="glass-chip active">暂停推流</button>
-          <button id="btn-pull-now" class="glass-chip">拉取新图</button>
-          <button id="btn-dup-test" class="glass-chip">验证去重</button>
-          <button id="btn-api-cfg-2" class="glass-chip">云端接口</button>
-          <button id="btn-close-audit" class="icon-close" title="收起">×</button>
+          <button id="btn-stream-toggle" class="glass-chip active" type="button">暂停推流</button>
+          <button id="btn-pull-now" class="glass-chip" type="button">拉取新图</button>
+          <button id="btn-dup-test" class="glass-chip" type="button">验证去重</button>
+          <button id="btn-api-cfg-2" class="glass-chip" type="button">云端接口</button>
+          <button id="btn-close-audit" class="icon-close" type="button" title="收起" aria-label="收起审核流水">×</button>
         </div>
       </div>
       <div class="au-track" id="tl-track"></div>
     </section>
 
-    <!-- 对比库全屏磨砂工作台（点击中心 3D 地球或右上角「对比库」进入） -->
+    <!-- 对比库全屏磨砂工作台（点击中心光学空洞或右上角「对比库」进入） -->
     <div id="compare-modal" class="modal" hidden>
       <div class="modal-backdrop"></div>
-      <div class="modal-sheet compare-sheet" role="dialog" aria-label="对比库">
+      <div class="modal-sheet compare-sheet" role="dialog" aria-modal="true" aria-label="对比库">
         <div class="modal-head cmp-head">
           <div class="cmp-head-left">
             <div class="cmp-title-line">
@@ -194,12 +202,12 @@
             <p class="num">已审核 <strong id="cmp-k-audited">0</strong> · 成功 <strong id="cmp-k-pass" class="text-pass">0</strong> · 失败 <strong id="cmp-k-fail" class="text-fail">0</strong> · 去重跳过 <strong id="cmp-k-skip">0</strong></p>
           </div>
           <div class="cmp-head-actions">
-            <button id="btn-cmp-sim-pass" class="glass-chip chip-pass" title="用今日标准盖跑一次真实比对，验证绿色正常状态">模拟合格</button>
-            <button id="btn-cmp-sim-fail" class="glass-chip chip-fail" title="用异种瓶盖跑一次真实比对，触发红色失败告警">模拟失败</button>
-            <button id="btn-cmp-pull" class="glass-chip">拉取新图</button>
-            <button id="btn-cmp-upload" class="glass-chip">上传对比</button>
-            <button id="btn-cmp-dup" class="glass-chip">验证去重</button>
-            <button id="btn-close-compare" class="icon-close" title="返回 3D 环绕">×</button>
+            <button id="btn-cmp-sim-pass" class="glass-chip chip-pass" type="button" title="用今日标准盖跑一次真实比对，验证绿色正常状态">模拟合格</button>
+            <button id="btn-cmp-sim-fail" class="glass-chip chip-fail" type="button" title="用异种瓶盖跑一次真实比对，触发红色失败告警">模拟失败</button>
+            <button id="btn-cmp-pull" class="glass-chip" type="button">拉取新图</button>
+            <button id="btn-cmp-upload" class="glass-chip" type="button">上传对比</button>
+            <button id="btn-cmp-dup" class="glass-chip" type="button">验证去重</button>
+            <button id="btn-close-compare" class="icon-close" type="button" title="返回 3D 环绕" aria-label="关闭对比库">×</button>
           </div>
         </div>
 
@@ -228,12 +236,12 @@
           <!-- 筛选栏 -->
           <div class="cmp-filter-bar">
             <div class="cmp-filters" role="group" aria-label="对比结果筛选">
-              <button class="glass-chip active" data-cf="all">全部</button>
-              <button class="glass-chip" data-cf="pass">对比成功</button>
-              <button class="glass-chip" data-cf="fail">对比失败</button>
-              <button class="glass-chip" data-cf="skipped">已去重</button>
+              <button class="glass-chip active" type="button" data-cf="all">全部</button>
+              <button class="glass-chip" type="button" data-cf="pass">对比成功</button>
+              <button class="glass-chip" type="button" data-cf="fail">对比失败</button>
+              <button class="glass-chip" type="button" data-cf="skipped">已去重</button>
             </div>
-            <span class="pop-muted">绿色 = 对比成功 · 红色 = 对比失败（失败时外场中心地球与今日标准盖同步变红告警）</span>
+            <span class="pop-muted">绿色 = 对比成功 · 红色 = 对比失败（异常时外场中心空洞与今日标准盖同步变红告警）</span>
           </div>
 
           <!-- 对比记录网格 -->
@@ -245,13 +253,13 @@
     <!-- 18 款模型图鉴弹窗 -->
     <div id="gallery-modal" class="modal" hidden>
       <div class="modal-backdrop"></div>
-      <div class="modal-sheet" role="dialog" aria-label="18款瓶盖模型图鉴">
+      <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="18款瓶盖模型图鉴">
         <div class="modal-head">
           <div>
             <h3>瓶盖 3D 模型图鉴</h3>
             <p class="num">Blender 5.2 参数化写实建模 · 行业典型外观比例 · 18 款</p>
           </div>
-          <button id="btn-close-gallery" class="icon-close">×</button>
+          <button id="btn-close-gallery" class="icon-close" type="button" aria-label="关闭图鉴">×</button>
         </div>
         <div id="gallery-grid" class="gallery-grid"></div>
       </div>
@@ -260,13 +268,13 @@
     <!-- 云端后端接口预留配置弹窗 -->
     <div id="api-modal" class="modal" hidden>
       <div class="modal-backdrop"></div>
-      <div class="modal-sheet small" role="dialog" aria-label="云端图库接口配置">
+      <div class="modal-sheet small" role="dialog" aria-modal="true" aria-label="云端图库接口配置">
         <div class="modal-head">
           <div>
             <h3>云端图库连接配置</h3>
             <p>默认使用本地模拟增量流，接入真实后端库时填写拉取地址即可</p>
           </div>
-          <button id="btn-close-api" class="icon-close">×</button>
+          <button id="btn-close-api" class="icon-close" type="button" aria-label="关闭配置">×</button>
         </div>
         <div class="api-form">
           <label class="field">
@@ -285,13 +293,13 @@
             <input id="api-interval" type="number" min="3" max="120" value="6" class="num" />
           </label>
           <div class="api-actions">
-            <button id="btn-save-api" class="glass-btn-primary">保存配置</button>
+            <button id="btn-save-api" class="glass-btn-primary" type="button">保存配置</button>
           </div>
         </div>
       </div>
     </div>
 
-    <div id="toast" class="toast" hidden></div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   </div>
 
   <script type="module" src="/src/main.js"></script>
