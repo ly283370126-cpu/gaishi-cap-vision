@@ -27,12 +27,12 @@ function createGlowTexture() {
 // - threejs/three.js (OrbitControls 360° 独立检视 + 双轴球面阻尼视角)
 // 支持鼠标上下左右任意拖拽改变环绕矩阵倾角与方位，滚轮缩放，全程持续 360° 自转与翻转。
 
-const DEFAULT_PITCH = 0.48;
+const DEFAULT_PITCH = 0.86;
 const DEFAULT_YAW = 0.0;
 const MIN_PITCH = -1.28;
 const MAX_PITCH = 1.38;
-const MIN_DIST = 5.4;
-const MAX_DIST = 15.5;
+const MIN_DIST = 6.2;
+const MAX_DIST = 21.0;
 
 function makeCircleLine(radius, segments, opacity = 0.16, color = 0xffffff, tiltX = 0, tiltZ = 0) {
   const pts = [];
@@ -68,11 +68,11 @@ export class CapOrbitScene {
     this.matrixYaw = DEFAULT_YAW;
     this.velPitch = 0;
     this.velYaw = 0;
-    this.savedMatrixState = { pitch: DEFAULT_PITCH, yaw: DEFAULT_YAW, dist: 10.0 };
+    this.savedMatrixState = { pitch: DEFAULT_PITCH, yaw: DEFAULT_YAW, dist: 15.2 };
 
-    this.baseCamDist = 10.0;
-    this.camDist = 10.0;
-    this.targetCamDist = 10.0;
+    this.baseCamDist = 15.2;
+    this.camDist = 15.2;
+    this.targetCamDist = 15.2;
 
     this.motionEnabled = true;
     this.selfSpinTime = 0;
@@ -148,7 +148,7 @@ export class CapOrbitScene {
   initScene() {
     // 核心环绕矩阵容器：鼠标上下左右拖拽直接旋转/俯仰整个矩阵空间
     this.matrixGroup = new THREE.Group();
-    this.matrixGroup.position.set(0, -0.18, 0);
+    this.matrixGroup.position.set(0, -0.42, 0);
     this.matrixGroup.rotation.order = "XYZ";
     this.matrixGroup.rotation.set(this.matrixPitch, this.matrixYaw, 0);
     this.scene.add(this.matrixGroup);
@@ -183,7 +183,7 @@ export class CapOrbitScene {
 
     // 中心可点击光学空洞（移除原地球，只留极简纯黑空洞入口，点击进入对比库）
     this.centerVoid = new CenterVoid();
-    this.centerVoid.group.position.set(0, -0.18, 0);
+    this.centerVoid.group.position.set(0, -0.42, 0);
     this.scene.add(this.centerVoid.group);
 
     this.glowTex = createGlowTexture();
@@ -309,10 +309,10 @@ export class CapOrbitScene {
     const aspect = Math.max(0.65, w / Math.max(1, h));
     const tanHalfV = Math.tan(THREE.MathUtils.degToRad(36 * 0.5));
     const tanHalfH = tanHalfV * aspect;
-    // 确保无论宽屏还是窄屏，外圈 3.85 + 瓶盖半径 0.55 都在视口内留白充足
-    const needByW = 5.10 / tanHalfH;
-    const needByH = 3.55 / tanHalfV;
-    this.baseCamDist = THREE.MathUtils.clamp(Math.max(10.8, needByW, needByH), 10.8, 15.2);
+    // 确保无论宽屏还是窄屏，双环 18 款瓶盖都以舒展大气的远景留白完整居中呈现
+    const needByW = 5.80 / tanHalfH;
+    const needByH = 4.94 / tanHalfV;
+    this.baseCamDist = THREE.MathUtils.clamp(Math.max(15.2, needByW, needByH), 15.2, 20.5);
     if (immediate) {
       this.camDist = this.baseCamDist;
       this.targetCamDist = this.baseCamDist;
@@ -843,9 +843,9 @@ export class CapOrbitScene {
         this.selfSpinTime += dt;
       }
 
-      // 矩阵容器平滑跟手响应上下左右倾角，居中偏下留出顶部「智能识别系统」大标题的苹果级留白
+      // 矩阵容器平滑跟手响应上下左右倾角，居中偏下留出顶部「智能识别系统」大标题与指标条的黄金留白
       const mEase = 1 - Math.exp(-dt * 12.0);
-      this.matrixGroup.position.y += (-0.18 - this.matrixGroup.position.y) * mEase;
+      this.matrixGroup.position.y += (-0.42 - this.matrixGroup.position.y) * mEase;
       this.matrixGroup.rotation.x += (this.matrixPitch - this.matrixGroup.rotation.x) * mEase;
       this.matrixGroup.rotation.y += (this.matrixYaw - this.matrixGroup.rotation.y) * mEase;
       this.matrixGroup.rotation.z += (0 - this.matrixGroup.rotation.z) * mEase;
