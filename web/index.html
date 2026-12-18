@@ -8,7 +8,15 @@
 </head>
 <body>
   <div id="app" class="void-app">
-    <!-- 100% 全屏纯净暗场 3D 环绕舞台（保留全部 18 款写实瓶盖建模 + 中心可点击光学空洞） -->
+    <!-- 苹果棚拍级流动体积光场（为全站液态毛玻璃提供真实折射深度与高级氛围） -->
+    <div class="ambient-scene" aria-hidden="true">
+      <div class="ambient-orb orb-top"></div>
+      <div class="ambient-orb orb-left"></div>
+      <div class="ambient-orb orb-right"></div>
+      <div class="ambient-sheen"></div>
+    </div>
+
+    <!-- 100% 全屏纯净暗场 3D 环绕舞台（保留全部 18 款写实瓶盖建模 + 极迷你中心可点击光学空洞） -->
     <main class="stage-full" aria-label="18款瓶盖3D环绕矩阵舞台">
       <div id="stage"></div>
 
@@ -61,10 +69,19 @@
       </div>
     </header>
 
-    <!-- 上方居中 Apple Pro 级产品主抬头：智能识别系统 -->
+    <!-- 上方居中 Apple Pro 级产品主抬头：智能识别系统 + 液态毛玻璃实时指标微胶囊 -->
     <section id="hero-header" class="hero-header" aria-label="系统标题">
+      <div class="hero-aura" aria-hidden="true"></div>
       <h1 class="hero-title">智能识别系统</h1>
       <p id="hero-subtitle" class="hero-subtitle">多维度视觉比对 · 18 款瓶盖实时监测</p>
+      <button id="hero-glass-bar" class="hero-glass-bar num" type="button" title="点击打开对比库">
+        <i id="hero-dot" class="dot-live" aria-hidden="true"></i>
+        <span id="hero-std-label">今日标准：可乐普盖</span>
+        <i class="glass-sep" aria-hidden="true"></i>
+        <span id="hero-rate-label">合格率 —</span>
+        <i class="glass-sep" aria-hidden="true"></i>
+        <span id="hero-count-label">已审 0</span>
+      </button>
     </section>
 
     <!-- 底部居中 Apple 分段控制 Dock（瓶盖分类 + 环绕形态） -->

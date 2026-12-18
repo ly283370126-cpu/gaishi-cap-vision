@@ -153,22 +153,25 @@ export class CapOrbitScene {
     this.matrixGroup.rotation.set(this.matrixPitch, this.matrixYaw, 0);
     this.scene.add(this.matrixGroup);
 
-    // 极克制的 1px 空间参考轨道线（随矩阵同步倾斜）
+    // 精密双层光学轨道线（随双环/单环/球阵同步倾斜，高级苹果金属银丝质感）
     this.guides = {
       ring: new THREE.Group(),
       dual: new THREE.Group(),
       sphere: new THREE.Group(),
     };
-    this.guides.ring.add(makeCircleLine(3.85, 160, 0.22, 0xe5e7eb));
+    this.guides.ring.add(makeCircleLine(3.85, 180, 0.24, 0xeef2f7));
+    this.guides.ring.add(makeCircleLine(3.89, 180, 0.08, 0x94a3b8));
     this.guides.ring.visible = false;
 
-    this.guides.dual.add(makeCircleLine(3.95, 160, 0.18, 0xe5e7eb, 0.18, 0.24));
-    this.guides.dual.add(makeCircleLine(2.65, 128, 0.16, 0xe5e7eb, -0.45, -0.22));
+    this.guides.dual.add(makeCircleLine(3.95, 180, 0.22, 0xeef2f7, 0.18, 0.24));
+    this.guides.dual.add(makeCircleLine(3.99, 180, 0.08, 0x94a3b8, 0.18, 0.24));
+    this.guides.dual.add(makeCircleLine(2.65, 140, 0.20, 0xe2e8f0, -0.45, -0.22));
+    this.guides.dual.add(makeCircleLine(2.69, 140, 0.07, 0x94a3b8, -0.45, -0.22));
     this.guides.dual.visible = true;
 
-    this.guides.sphere.add(makeCircleLine(3.05, 128, 0.12, 0xe5e7eb, 0, 0));
-    this.guides.sphere.add(makeCircleLine(3.05, 128, 0.09, 0xe5e7eb, Math.PI * 0.5, 0));
-    this.guides.sphere.add(makeCircleLine(3.05, 128, 0.09, 0xe5e7eb, Math.PI * 0.5, Math.PI * 0.5));
+    this.guides.sphere.add(makeCircleLine(3.05, 140, 0.14, 0xeef2f7, 0, 0));
+    this.guides.sphere.add(makeCircleLine(3.05, 140, 0.10, 0xe2e8f0, Math.PI * 0.5, 0));
+    this.guides.sphere.add(makeCircleLine(3.05, 140, 0.10, 0xe2e8f0, Math.PI * 0.5, Math.PI * 0.5));
     this.guides.sphere.visible = false;
 
     this.matrixGroup.add(this.guides.ring, this.guides.dual, this.guides.sphere);
@@ -224,10 +227,55 @@ export class CapOrbitScene {
       return pts;
     };
 
-    // 极克制远景钛银微粒（纯净黑场，去除廉价彩雾，衬托 18 款写实瓶盖与中心空洞）
-    this.farStars = makeStars(1200, 28, 58, 0.14, 0.34, [0xffffff, 0xe5e7eb, 0xd4d4d8]);
-    this.midStars = makeStars(110, 20, 40, 0.22, 0.38, [0xffffff, 0xe2e8f0]);
+    // 极细腻棚拍级深空微尘与柔和空间景深光（为前台苹果液态毛玻璃提供高级折射纵深）
+    this.farStars = makeStars(1500, 26, 58, 0.16, 0.42, [0xffffff, 0xe2e8f0, 0xcbd5e1, 0xf8fafc]);
+    this.midStars = makeStars(140, 18, 38, 0.24, 0.48, [0xffffff, 0xdbeafe, 0xe2e8f0]);
     this.starGroup.add(this.farStars, this.midStars);
+
+    // 极克制苹果钛灰冷银棚拍体积软光（非霓虹，提供高级明暗景深与毛玻璃背景透射质感）
+    const ambTex = createGlowTexture();
+    const studioLightTop = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: ambTex,
+        color: new THREE.Color(0x94a3b8),
+        transparent: true,
+        opacity: 0.14,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    studioLightTop.position.set(0, 5.2, -16);
+    studioLightTop.scale.set(26, 13, 1);
+
+    const studioLightSide = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: ambTex,
+        color: new THREE.Color(0x64748b),
+        transparent: true,
+        opacity: 0.11,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    studioLightSide.position.set(-7.5, -2.5, -20);
+    studioLightSide.scale.set(22, 14, 1);
+
+    const studioLightRight = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: ambTex,
+        color: new THREE.Color(0x475569),
+        transparent: true,
+        opacity: 0.10,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    studioLightRight.position.set(8.2, 1.2, -22);
+    studioLightRight.scale.set(24, 15, 1);
+
+    this.ambTex = ambTex;
+    this.studioLightTop = studioLightTop;
+    this.scene.add(studioLightTop, studioLightSide, studioLightRight);
   }
 
   initLights() {
@@ -932,6 +980,7 @@ export class CapOrbitScene {
     this.renderer.dispose();
     this.centerVoid?.dispose();
     this.glowTex?.dispose();
+    this.ambTex?.dispose();
     if (this.envTex) this.envTex.dispose();
   }
 }

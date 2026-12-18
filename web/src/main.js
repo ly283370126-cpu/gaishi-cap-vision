@@ -24,6 +24,11 @@ const el = {
   voidPillText: $("#void-pill-text"),
   heroHeader: $("#hero-header"),
   heroSubtitle: $("#hero-subtitle"),
+  heroGlassBar: $("#hero-glass-bar"),
+  heroDot: $("#hero-dot"),
+  heroStdLabel: $("#hero-std-label"),
+  heroRateLabel: $("#hero-rate-label"),
+  heroCountLabel: $("#hero-count-label"),
   loader: $("#loader"),
   ldBar: $("#ld-bar"),
   ldText: $("#ld-text"),
@@ -190,6 +195,16 @@ function renderSummary(stats) {
         ? `检测到异常样本 · 已审 ${stats.audited} 件 · 请点击中心空洞核查`
         : `多维度视觉比对 · 18 款瓶盖实时监测`;
     el.heroSubtitle.classList.toggle("is-fail", verdict === "fail");
+  }
+  if (el.heroGlassBar) {
+    const std = engine.getStandardCap();
+    el.heroDot.className = !engine.streamRunning
+      ? "dot-live paused"
+      : `dot-live ${verdict === "fail" ? "fail" : verdict === "review" ? "review" : ""}`;
+    el.heroGlassBar.classList.toggle("is-fail", verdict === "fail");
+    if (std) el.heroStdLabel.textContent = `标准盖：${std.label}`;
+    el.heroRateLabel.textContent = `合格率 ${rate}`;
+    el.heroCountLabel.textContent = `已审 ${stats.audited}`;
   }
 
   scene?.setAlertState(verdict);
@@ -540,10 +555,11 @@ function bindEvents() {
     });
   });
 
-  // 中心光学空洞下方胶囊直达对比库（与空洞本体联动）
+  // 中心光学空洞下方胶囊 & 顶部毛玻璃指标条直达对比库
   el.voidPill?.addEventListener("click", () => openCompareModal());
   el.voidPill?.addEventListener("mouseenter", () => scene?.centerVoid?.setHovered(true));
   el.voidPill?.addEventListener("mouseleave", () => scene?.centerVoid?.setHovered(false));
+  el.heroGlassBar?.addEventListener("click", () => openCompareModal());
 
   // 顶部极简导航
   el.btnStatus.addEventListener("click", () => {
@@ -766,23 +782,25 @@ async function init() {
       },
       onVoidFrame(visible, sx, sy, bottomY, hovered, state) {
         if (!el.voidPill) return;
-        if (!visible) {
+        const isFail = state === "fail";
+        const isReview = state === "review";
+        // 保持中心极致小巧纯粹：仅在鼠标悬停空洞或触发异常告警时轻盈浮现毛玻璃微提示
+        const shouldShow = visible && (hovered || isFail || isReview);
+        if (!shouldShow) {
           el.voidPill.hidden = true;
           return;
         }
-        const isFail = state === "fail";
-        const isReview = state === "review";
         el.voidPill.classList.toggle("is-hovered", Boolean(hovered));
         el.voidPill.classList.toggle("is-fail", isFail);
         el.voidPill.classList.toggle("is-review", isReview);
         el.voidPillDot.className = `dot-live ${isFail ? "fail" : isReview ? "review" : ""}`;
         el.voidPillText.textContent = isFail
-          ? "发现异常 · 进入对比库"
+          ? "异常告警 · 点击核查"
           : isReview
           ? "待复核 · 进入对比库"
-          : "点击进入对比库";
+          : "进入对比库";
         el.voidPill.style.left = `${sx}px`;
-        el.voidPill.style.top = `${Math.round(bottomY - 6)}px`;
+        el.voidPill.style.top = `${Math.round(bottomY + 14)}px`;
         el.voidPill.hidden = false;
       },
       onOpenCompare() {

@@ -1,8 +1,8 @@
 import * as THREE from "three";
 
-// 中心可点击光学空洞（Apple Pro 级极简暗场孔径）
-// 无地球/无球体：仅以纯黑深邃圆形空洞 + 精密抗锯齿金属钛银细环 + 极克制光学微光界定可点击入口。
-// 正常态呈现冷冽钛银微光，悬停时平滑微扩提亮，异常失败态转为苹果红告警并扩散细脉冲环。
+// 极迷你可点击光学空洞（Apple Pro 精密微孔孔径）
+// 尺寸极致克制（半径 0.34），无地球、无多余文字遮挡；
+// 纯黑深邃微孔 + 精密高光微环 + 悬停微扩与优雅呼吸光晕，点击直达对比库。
 
 export class CenterVoid {
   constructor() {
@@ -15,18 +15,18 @@ export class CenterVoid {
     this.curScale = 1.0;
     this.hoverAmt = 0.0;
 
-    // 空洞半径（与 18 款瓶盖内圈留白比例精准匹配，形成视觉呼吸中心）
-    this.radius = 0.96;
+    // 极致小巧的光学空洞半径（仅约原尺寸 1/3，为双环 18 款瓶盖留出最大呼吸空间）
+    this.radius = 0.34;
 
-    this.colPass = new THREE.Color(0xe5e7eb);   // 苹果钛银白
+    this.colPass = new THREE.Color(0xf1f5f9);   // 冰银白高光
     this.colReview = new THREE.Color(0xff9f0a); // Apple 琥珀
     this.colFail = new THREE.Color(0xff453a);   // Apple 警示红
 
-    this.haloPass = new THREE.Color(0xd1d5db);
+    this.haloPass = new THREE.Color(0xcbd5e1);
     this.haloReview = new THREE.Color(0xff9f0a);
     this.haloFail = new THREE.Color(0xff453a);
 
-    // 1. 纯黑空洞主体 + 精密 Shader 光学边缘环（单面抗锯齿程序化绘制，边缘如精密铣削般锐利）
+    // 1. 精密微孔 Shader：纯黑内孔 + 刀锋级镜面金属微环 + 克制光学折射柔晕
     this.apertureMat = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
@@ -55,42 +55,36 @@ export class CenterVoid {
           float r = length(p);
           float ang = atan(p.y, p.x);
 
-          // 空洞边界位于半径 0.62 处（保留外围柔光溢出空间）
-          float edge = 0.62;
+          // 空洞半径位于 UV 0.44 处，预留更细腻的外侧折射柔光空间
+          float edge = 0.44;
 
-          // 内部深邃纯黑空洞（略带极微弱内凹暗场质感，完整遮挡背后星点形成真实“空洞”）
-          float insideMask = 1.0 - smoothstep(edge - 0.012, edge + 0.004, r);
-          // 内壁极微弱暗影渐层，强化光学孔径纵深
-          float innerRimShadow = smoothstep(edge - 0.14, edge - 0.006, r) * insideMask;
-          vec3 voidCore = mix(vec3(0.002, 0.002, 0.004), vec3(0.018, 0.020, 0.024), innerRimShadow * 0.55);
+          // 纯黑深邃孔洞本体（微弱镜面内壁倒角感）
+          float insideMask = 1.0 - smoothstep(edge - 0.018, edge + 0.005, r);
+          float innerBevel = smoothstep(edge - 0.13, edge - 0.008, r) * insideMask;
+          vec3 voidCore = mix(vec3(0.002, 0.003, 0.005), vec3(0.025, 0.030, 0.038), innerBevel * 0.55);
 
-          // 精密 1px 级别主金属发丝环（顶部与右下带细腻苹果金属高光流转）
+          // 精密极细高光圆环（带缓缓旋转的棚拍高光折射）
           float ringDist = abs(r - edge);
-          float crispRing = 1.0 - smoothstep(0.0035, 0.0115, ringDist);
+          float crispRing = 1.0 - smoothstep(0.005, 0.017, ringDist);
+          float sweep = 0.62 + 0.38 * sin(ang - 1.05 + uTime * 0.38);
+          float glint = pow(max(0.0, sin(ang + 0.85 - uTime * 0.25)), 6.0) * 0.45;
+          float rimSpec = mix(sweep + glint, 0.92 + 0.20 * glint, uHover * 0.7);
 
-          // 极细柔和的高光方向调制（模拟顶部棚拍软箱与底部反光）
-          float sweep = 0.66 + 0.34 * sin(ang - 0.95 + uTime * 0.22);
-          float secondarySweep = 0.5 + 0.5 * cos(ang * 2.0 - 1.2);
-          float rimSpec = mix(sweep, 0.85 + 0.15 * secondarySweep, uHover * 0.65);
+          // 极细外层悬停刻度光圈（悬停或告警时显现）
+          float outerTick = (1.0 - smoothstep(0.003, 0.011, abs(r - (edge + 0.13)))) * (0.04 + 0.30 * uHover + 0.22 * uFail);
 
-          // 内侧极克制微光渗入（仅在边界内 2% 处）
-          float innerGlow = exp(-max(edge - r, 0.0) * 18.0) * step(r, edge) * (0.09 + 0.10 * uHover + 0.18 * uFail);
-
-          // 外侧苹果级光学羽化晕（克制不泛滥）
+          // 内外克制光学柔晕
+          float innerGlow = exp(-max(edge - r, 0.0) * 16.0) * step(r, edge) * (0.08 + 0.12 * uHover + 0.20 * uFail);
           float outerDist = max(r - edge, 0.0);
-          float outerHalo = exp(-outerDist * 9.5) * step(edge, r) * (0.20 + 0.22 * uHover + 0.32 * uFail);
-          float softBloom = exp(-outerDist * 4.2) * step(edge, r) * (0.045 + 0.06 * uHover + 0.12 * uFail);
+          float outerHalo = exp(-outerDist * 8.0) * step(edge, r) * (0.22 + 0.28 * uHover + 0.38 * uFail);
+          float softBloom = exp(-outerDist * 3.6) * step(edge, r) * (0.05 + 0.08 * uHover + 0.14 * uFail);
 
-          // 极细外辅助刻度微环（悬停时浮现，增加精密仪器感）
-          float auxRing = (1.0 - smoothstep(0.002, 0.007, abs(r - (edge + 0.075)))) * (0.06 + 0.20 * uHover);
-
-          // 合成颜色与透明度
-          float ringStrength = crispRing * (0.76 + 0.24 * uHover) * rimSpec;
+          float ringStrength = crispRing * (0.80 + 0.26 * uHover) * rimSpec;
           vec3 col = voidCore * insideMask;
           col += uRingColor * ringStrength;
-          col += uHaloColor * (innerGlow + outerHalo * (0.65 + 0.35 * sweep) + softBloom + auxRing);
+          col += uHaloColor * (innerGlow + outerHalo * (0.68 + 0.32 * sweep) + softBloom + outerTick);
 
-          float alpha = clamp(insideMask * 0.96 + ringStrength + outerHalo + softBloom + auxRing, 0.0, 1.0);
+          float alpha = clamp(insideMask * 0.98 + ringStrength + outerHalo + softBloom + outerTick, 0.0, 1.0);
           if (alpha < 0.003) discard;
           gl_FragColor = vec4(col, alpha);
         }
@@ -100,15 +94,15 @@ export class CenterVoid {
       side: THREE.DoubleSide,
     });
 
-    const planeSize = this.radius * 3.2;
+    const planeSize = this.radius * 4.55;
     this.apertureMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(planeSize, planeSize),
       this.apertureMat
     );
     this.billboard.add(this.apertureMesh);
 
-    // 2. 异常告警扩散脉冲环（仅失败态显现，克制纤细）
-    const pulseGeo = new THREE.RingGeometry(this.radius * 0.99, this.radius * 1.018, 96);
+    // 2. 异常告警扩散脉冲环（纤细克制）
+    const pulseGeo = new THREE.RingGeometry(this.radius * 0.98, this.radius * 1.03, 80);
     this.pulseMat = new THREE.MeshBasicMaterial({
       color: 0xff453a,
       transparent: true,
@@ -121,9 +115,9 @@ export class CenterVoid {
     this.pulseRing.position.z = 0.01;
     this.billboard.add(this.pulseRing);
 
-    // 3. 精准圆形不可见拾取区域（覆盖空洞及外缘，点击非常跟手）
+    // 3. 适度宽容的隐形点击热区（视觉极致小巧，但鼠标依然好点不费力）
     this.hitMesh = new THREE.Mesh(
-      new THREE.CircleGeometry(this.radius * 1.06, 48),
+      new THREE.CircleGeometry(this.radius * 1.48, 40),
       new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })
     );
     this.hitMesh.userData.isCenterVoid = true;
@@ -141,20 +135,19 @@ export class CenterVoid {
   }
 
   update(dt, elapsed, visible, camPos) {
-    const tgtScale = visible ? (this.hovered ? 1.055 : 1.0) : 0.001;
-    const ease = 1 - Math.exp(-dt * 9.0);
+    const tgtScale = visible ? (this.hovered ? 1.14 : 1.0) : 0.001;
+    const ease = 1 - Math.exp(-dt * 9.5);
     this.curScale += (tgtScale - this.curScale) * ease;
     this.group.scale.setScalar(Math.max(0.0005, this.curScale));
     this.group.visible = this.curScale > 0.02;
     if (!this.group.visible) return;
 
-    // 始终正对相机，确保无论如何拖拽俯仰旋转瓶盖环，中心空洞永远是规整锐利的精密圆孔
     if (camPos) {
       this.billboard.lookAt(camPos);
     }
 
     const tgtHover = this.hovered ? 1.0 : 0.0;
-    this.hoverAmt += (tgtHover - this.hoverAmt) * (1 - Math.exp(-dt * 10.0));
+    this.hoverAmt += (tgtHover - this.hoverAmt) * (1 - Math.exp(-dt * 11.0));
 
     const cEase = 1 - Math.exp(-dt * 6.0);
     const tgtRing = this.state === "fail" ? this.colFail : this.state === "review" ? this.colReview : this.colPass;
@@ -168,10 +161,10 @@ export class CenterVoid {
     this.apertureMat.uniforms.uHaloColor.value.lerp(tgtHalo, cEase);
 
     if (this.state === "fail") {
-      const t = (elapsed * 0.68) % 1.0;
+      const t = (elapsed * 0.72) % 1.0;
       const smooth = 1.0 - Math.pow(1.0 - t, 2.0);
-      this.pulseRing.scale.setScalar(1.0 + smooth * 0.52);
-      this.pulseMat.opacity = (1.0 - t) * 0.52;
+      this.pulseRing.scale.setScalar(1.0 + smooth * 0.95);
+      this.pulseMat.opacity = (1.0 - t) * 0.62;
     } else {
       this.pulseMat.opacity *= Math.exp(-dt * 8.0);
     }
