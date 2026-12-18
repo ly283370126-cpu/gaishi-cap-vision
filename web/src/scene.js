@@ -54,7 +54,7 @@ export class CapOrbitScene {
     this.cb = callbacks;
 
     this.mode = "orbit"; // 'orbit' | 'focus'
-    this.layout = "ring"; // 'ring' | 'dual' | 'sphere'
+    this.layout = "dual"; // 'ring' | 'dual' | 'sphere'
     this.filterCat = "all";
     this.standardCapId = "";
     this.alertState = "pass"; // 'pass' | 'review' | 'fail'
@@ -160,10 +160,11 @@ export class CapOrbitScene {
       sphere: new THREE.Group(),
     };
     this.guides.ring.add(makeCircleLine(3.85, 160, 0.22, 0xe5e7eb));
+    this.guides.ring.visible = false;
 
     this.guides.dual.add(makeCircleLine(3.95, 160, 0.18, 0xe5e7eb, 0.18, 0.24));
     this.guides.dual.add(makeCircleLine(2.65, 128, 0.16, 0xe5e7eb, -0.45, -0.22));
-    this.guides.dual.visible = false;
+    this.guides.dual.visible = true;
 
     this.guides.sphere.add(makeCircleLine(3.05, 128, 0.12, 0xe5e7eb, 0, 0));
     this.guides.sphere.add(makeCircleLine(3.05, 128, 0.09, 0xe5e7eb, Math.PI * 0.5, 0));
